@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alice — Recherche d'Emploi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,500;0,700;1,300;1,500&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════
+   TOKENS
+═══════════════════════════════════════ */
+:root {
+  --cream: #faf7f2;
+  --cream2: #f3ede3;
+  --cream3: #ede4d6;
+  --sand: #d4c4aa;
+  --terracotta: #c4714a;
+  --terracotta-light: #e8956d;
+  --terracotta-pale: #f5ddd3;
+  --sage: #6b8f71;
+  --sage-light: #8faa94;
+  --sage-pale: #d6e8d8;
+  --sky: #5b7fa6;
+  --sky-pale: #d3e3f0;
+  --ink: #2c2416;
+  --ink-soft: #5c5040;
+  --ink-muted: #9a8e7e;
+  --ink-dim: #c4b9a8;
+  --white: #ffffff;
+  --shadow-sm: 0 2px 8px rgba(44,36,22,0.08);
+  --shadow-md: 0 4px 20px rgba(44,36,22,0.12);
+  --shadow-lg: 0 8px 40px rgba(44,36,22,0.16);
+  --radius: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 32px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--cream);
+  color: var(--ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* organic background blobs */
+body::before, body::after {
+  content: '';
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+body::before {
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(196,113,74,0.07) 0%, transparent 70%);
+  top: -200px; right: -200px;
+}
+body::after {
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(107,143,113,0.08) 0%, transparent 70%);
+  bottom: -150px; left: -150px;
+}
+
+/* ═══════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════ */
+.app-shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+  position: relative; z-index: 1;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  grid-column: 1 / -1;
+  background: var(--white);
+  border-bottom: 1px solid var(--cream3);
+  padding: 0 2rem;
+  height: 68px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: var(--shadow-sm);
+  position: sticky; top: 0; z-index: 100;
+}
+
+.brand {
+  font-family: 'Fraunces', serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--terracotta);
+  display: flex; align-items: center; gap: 10px;
+  letter-spacing: -0.5px;
+}
+
+.brand-sub {
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-top: 2px;
+}
+
+.brand-wrap { display: flex; flex-direction: column; }
+
+.alice-dot {
+  width: 10px; height: 10px;
+  background: var(--terracotta);
+  border-radius: 50%;
+  animation: heartbeat 2.5s ease infinite;
+}
+
+@keyframes heartbeat {
+  0%,100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.3); opacity: 0.7; }
+}
+
+.api-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 16px;
+  border-radius: 30px;
+  border: 1.5px solid var(--cream3);
+  background: var(--cream);
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.82rem; font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.api-btn:hover { border-color: var(--terracotta); color: var(--terracotta); background: var(--terracotta-pale); }
+
+.api-indicator {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--ink-dim);
+  transition: all 0.3s;
+}
+.api-indicator.on { background: var(--sage); box-shadow: 0 0 6px var(--sage); }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  background: var(--white);
+  border-right: 1px solid var(--cream3);
+  padding: 2rem 1.2rem;
+  display: flex; flex-direction: column; gap: 6px;
+  position: sticky; top: 68px;
+  height: calc(100vh - 68px);
+  overflow-y: auto;
+}
+
+.nav-section-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  padding: 0.5rem 0.8rem;
+  margin-top: 0.5rem;
+}
+
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 14px;
+  border-radius: var(--radius);
+  border: none; background: none;
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.88rem; font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.nav-item:hover { background: var(--cream); color: var(--terracotta); }
+.nav-item.active { background: var(--terracotta-pale); color: var(--terracotta); }
+.nav-item.active::before {
+  content: '';
+  position: absolute; left: 0; top: 50%;
+  transform: translateY(-50%);
+  width: 3px; height: 60%;
+  background: var(--terracotta);
+  border-radius: 0 3px 3px 0;
+}
+
+.nav-icon { font-size: 1.1rem; width: 22px; text-align: center; }
+
+.nav-badge {
+  margin-left: auto;
+  background: var(--terracotta);
+  color: white;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 10px;
+  min-width: 18px;
+  text-align: center;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--cream3);
+}
+
+.profile-chip {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--cream);
+}
+
+.profile-avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--terracotta), var(--terracotta-light));
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Fraunces', serif;
+  font-size: 0.9rem; color: white; font-weight: 700;
+  flex-shrink: 0;
+}
+
+.profile-chip-info .name { font-size: 0.82rem; font-weight: 700; }
+.profile-chip-info .role { font-size: 0.72rem; color: var(--ink-muted); }
+
+/* ── MAIN ── */
+.main-content {
+  padding: 2.5rem;
+  overflow-y: auto;
+  min-height: calc(100vh - 68px);
+}
+
+/* ═══════════════════════════════════════
+   SECTIONS
+═══════════════════════════════════════ */
+.section { display: none; animation: sectionIn 0.35s ease; }
+.section.active { display: block; }
+@keyframes sectionIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+.page-header { margin-bottom: 2rem; }
+.page-header h1 {
+  font-family: 'Fraunces', serif;
+  font-size: 2rem; font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+.page-header p { color: var(--ink-muted); font-size: 0.9rem; line-height: 1.6; }
+
+/* ═══════════════════════════════════════
+   CARDS
+═══════════════════════════════════════ */
+.card {
+  background: var(--white);
+  border: 1px solid var(--cream3);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-title {
+  font-family: 'Fraunces', serif;
+  font-size: 1.05rem; font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 1.5rem;
+  display: flex; align-items: center; gap: 10px;
+}
+
+.card-icon {
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.card-icon.terracotta { background: var(--terracotta-pale); }
+.card-icon.sage { background: var(--sage-pale); }
+.card-icon.sky { background: var(--sky-pale); }
+
+/* ═══════════════════════════════════════
+   FORMS
+═══════════════════════════════════════ */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+.form-grid.one { grid-template-columns: 1fr; }
+.full { grid-column: 1 / -1; }
+
+.field { display: flex; flex-direction: column; gap: 7px; }
+
+label {
+  font-size: 0.77rem; font-weight: 700;
+  color: var(--ink-soft);
+  text-transform: uppercase; letter-spacing: 0.9px;
+}
+
+input[type=text], input[type=email], input[type=password], select, textarea {
+  background: var(--cream);
+  border: 1.5px solid var(--cream3);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.9rem;
+  padding: 11px 14px;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  outline: none;
+  width: 100%;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--terracotta);
+  background: var(--white);
+  box-shadow: 0 0 0 3px rgba(196,113,74,0.12);
+}
+
+textarea { resize: vertical; min-height: 110px; line-height: 1.6; }
+select option { background: var(--white); }
+
+/* Tags */
+.tags-wrap {
+  background: var(--cream);
+  border: 1.5px solid var(--cream3);
+  border-radius: var(--radius);
+  padding: 8px;
+  display: flex; flex-wrap: wrap; gap: 6px;
+  min-height: 48px; cursor: text;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.tags-wrap:focus-within {
+  border-color: var(--terracotta);
+  background: var(--white);
+  box-shadow: 0 0 0 3px rgba(196,113,74,0.12);
+}
+
+.tag {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--terracotta-pale);
+  color: var(--terracotta);
+  border: 1px solid rgba(196,113,74,0.25);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 0.8rem; font-weight: 600;
+}
+.tag-x { cursor: pointer; opacity: 0.5; font-size: 0.9rem; line-height: 1; }
+.tag-x:hover { opacity: 1; }
+
+.tag-sage {
+  background: var(--sage-pale);
+  color: var(--sage);
+  border-color: rgba(107,143,113,0.25);
+}
+
+.tag-input {
+  background: none; border: none; outline: none;
+  font-family: 'Nunito', sans-serif; font-size: 0.9rem;
+  color: var(--ink); min-width: 100px; flex: 1;
+  padding: 4px 6px;
+}
+
+/* ═══════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════ */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 22px;
+  border-radius: var(--radius);
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.88rem; font-weight: 700;
+  cursor: pointer; border: none;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--terracotta);
+  color: white;
+  box-shadow: 0 3px 14px rgba(196,113,74,0.35);
+}
+.btn-primary:hover { background: #b5623d; transform: translateY(-1px); box-shadow: 0 5px 20px rgba(196,113,74,0.4); }
+.btn-primary:active { transform: translateY(0); }
+
+.btn-sage {
+  background: var(--sage);
+  color: white;
+  box-shadow: 0 3px 14px rgba(107,143,113,0.3);
+}
+.btn-sage:hover { background: #5a7c60; transform: translateY(-1px); }
+
+.btn-outline {
+  background: transparent;
+  color: var(--terracotta);
+  border: 1.5px solid var(--terracotta);
+}
+.btn-outline:hover { background: var(--terracotta-pale); }
+
+.btn-ghost {
+  background: var(--cream);
+  color: var(--ink-soft);
+  border: 1.5px solid var(--cream3);
+}
+.btn-ghost:hover { border-color: var(--ink-muted); color: var(--ink); }
+
+.btn-lg { padding: 14px 28px; font-size: 0.95rem; border-radius: var(--radius-lg); }
+.btn-sm { padding: 7px 14px; font-size: 0.8rem; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; }
+.btn-block { width: 100%; justify-content: center; }
+
+/* ═══════════════════════════════════════
+   CHAT
+═══════════════════════════════════════ */
+.chat-shell {
+  background: var(--white);
+  border: 1px solid var(--cream3);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  display: flex; flex-direction: column;
+  height: 580px;
+}
+
+.chat-topbar {
+  padding: 1.2rem 1.5rem;
+  border-bottom: 1px solid var(--cream3);
+  background: var(--cream);
+  display: flex; align-items: center; gap: 12px;
+}
+
+.alice-face {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--terracotta) 0%, var(--terracotta-light) 60%, #f0a882 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+  box-shadow: 0 2px 8px rgba(196,113,74,0.3);
+  flex-shrink: 0;
+}
+
+.alice-info .alice-name { font-family: 'Fraunces', serif; font-size: 1rem; font-weight: 500; }
+.alice-info .alice-status { font-size: 0.75rem; color: var(--sage); font-weight: 600; }
+
+.chat-messages {
+  flex: 1; overflow-y: auto;
+  padding: 1.5rem;
+  display: flex; flex-direction: column; gap: 1.2rem;
+  scroll-behavior: smooth;
+}
+
+.chat-messages::-webkit-scrollbar { width: 4px; }
+.chat-messages::-webkit-scrollbar-track { background: transparent; }
+.chat-messages::-webkit-scrollbar-thumb { background: var(--cream3); border-radius: 2px; }
+
+.msg { display: flex; gap: 10px; animation: msgPop 0.25s ease; }
+.msg.user { flex-direction: row-reverse; }
+
+@keyframes msgPop {
+  from { opacity:0; transform:translateY(8px) scale(0.97); }
+  to { opacity:1; transform:translateY(0) scale(1); }
+}
+
+.msg-av {
+  width: 32px; height: 32px; border-radius: 50%;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem;
+}
+.msg-av.alice { background: linear-gradient(135deg, var(--terracotta), var(--terracotta-light)); }
+.msg-av.user-av { background: var(--cream2); border: 1px solid var(--cream3); font-size: 0.82rem; }
+
+.bubble {
+  max-width: 72%; padding: 11px 16px;
+  border-radius: 18px; font-size: 0.88rem; line-height: 1.65;
+}
+
+.msg.alice .bubble {
+  background: var(--cream);
+  border: 1px solid var(--cream3);
+  border-top-left-radius: 4px;
+  color: var(--ink);
+}
+
+.msg.user .bubble {
+  background: var(--terracotta);
+  color: white;
+  border-top-right-radius: 4px;
+}
+
+.bubble p { margin-bottom: 0.4em; }
+.bubble p:last-child { margin-bottom: 0; }
+.bubble ul { padding-left: 1.2em; }
+.bubble li { margin-bottom: 0.25em; }
+.bubble strong { color: var(--terracotta); }
+.msg.user .bubble strong { color: #ffe0d0; }
+.bubble em { color: var(--sage); font-style: normal; font-weight: 600; }
+
+.typing-anim { display: flex; gap: 5px; padding: 4px 0; }
+.typing-anim span {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--sand);
+  animation: typBounce 1.3s infinite;
+}
+.typing-anim span:nth-child(2) { animation-delay: 0.18s; }
+.typing-anim span:nth-child(3) { animation-delay: 0.36s; }
+@keyframes typBounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-7px)} }
+
+.chat-input-row {
+  padding: 1rem 1.2rem;
+  border-top: 1px solid var(--cream3);
+  background: var(--white);
+  display: flex; gap: 10px; align-items: flex-end;
+}
+
+.chat-textarea {
+  flex: 1;
+  background: var(--cream);
+  border: 1.5px solid var(--cream3);
+  border-radius: 20px;
+  color: var(--ink);
+  font-family: 'Nunito', sans-serif; font-size: 0.88rem;
+  padding: 10px 16px; outline: none;
+  resize: none; max-height: 120px; min-height: 42px;
+  line-height: 1.5;
+  transition: border-color 0.2s;
+}
+.chat-textarea:focus { border-color: var(--terracotta); }
+
+.chat-send-btn {
+  width: 44px; height: 44px;
+  background: var(--terracotta);
+  border: none; border-radius: 50%;
+  color: white; cursor: pointer; font-size: 1rem;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; flex-shrink: 0;
+  box-shadow: 0 2px 10px rgba(196,113,74,0.3);
+}
+.chat-send-btn:hover { background: #b5623d; transform: scale(1.06); }
+.chat-send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+/* ═══════════════════════════════════════
+   MATCH CARDS
+═══════════════════════════════════════ */
+.match-card {
+  background: var(--white);
+  border: 1.5px solid var(--cream3);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-bottom: 1.2rem;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.match-card:hover { border-color: var(--terracotta); box-shadow: var(--shadow-md); }
+
+.match-head {
+  padding: 1.5rem;
+  display: flex; align-items: flex-start; gap: 1.2rem;
+  cursor: pointer;
+}
+
+.score-circle {
+  width: 60px; height: 60px; flex-shrink: 0;
+  border-radius: 50%;
+  border: 3px solid var(--terracotta);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: var(--terracotta-pale);
+}
+.score-num { font-family:'Fraunces',serif; font-size:1.1rem; font-weight:700; color:var(--terracotta); line-height:1; }
+.score-lbl { font-size:0.55rem; font-weight:700; color:var(--ink-muted); text-transform:uppercase; letter-spacing:0.5px; }
+
+.match-meta { flex: 1; }
+.match-meta h3 { font-family:'Fraunces',serif; font-size:1.05rem; font-weight:500; margin-bottom:4px; }
+.match-sector { font-size:0.8rem; color:var(--sage); font-weight:600; margin-bottom:5px; }
+.match-loc { font-size:0.8rem; color:var(--ink-muted); }
+.match-chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+.chip {
+  font-size:0.72rem; font-weight:600; padding:3px 9px; border-radius:6px;
+  background:var(--sky-pale); color:var(--sky);
+}
+
+.expand-toggle {
+  background: var(--cream); border: 1px solid var(--cream3);
+  border-radius: 10px; padding: 6px 12px;
+  font-size:0.78rem; font-weight:700; color:var(--ink-muted);
+  cursor:pointer; white-space:nowrap; transition: all 0.2s;
+  flex-shrink: 0;
+}
+.expand-toggle:hover { border-color:var(--terracotta); color:var(--terracotta); }
+
+.match-body {
+  display: none; border-top: 1px solid var(--cream3);
+  padding: 1.5rem; background: var(--cream);
+}
+.match-body.open { display: block; animation: sectionIn 0.2s ease; }
+
+.fiche-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem; }
+.fiche-cell {
+  background:var(--white); border-radius:var(--radius);
+  padding:1rem; border:1px solid var(--cream3);
+}
+.fiche-cell.span2 { grid-column:1/-1; }
+.fi-lbl { font-size:0.7rem; font-weight:700; color:var(--ink-muted); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:5px; }
+.fi-val { font-size:0.86rem; line-height:1.6; color:var(--ink-soft); }
+
+/* SWOT */
+.swot { display:grid; grid-template-columns:1fr 1fr; gap:1px; border-radius:var(--radius); overflow:hidden; margin-bottom:1.5rem; }
+.swot-q { padding:1rem; }
+.swot-q h4 { font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:8px; }
+.swot-q ul { list-style:none; }
+.swot-q li { font-size:0.81rem; color:var(--ink-soft); padding:2px 0; display:flex; gap:6px; }
+.swot-q li::before { content:'·'; flex-shrink:0; }
+
+.swot-s { background:rgba(107,143,113,0.08); } .swot-s h4 { color:var(--sage); }
+.swot-w { background:rgba(196,113,74,0.08); } .swot-w h4 { color:var(--terracotta); }
+.swot-o { background:rgba(91,127,166,0.08); } .swot-o h4 { color:var(--sky); }
+.swot-t { background:rgba(44,36,22,0.05); } .swot-t h4 { color:var(--ink-soft); }
+
+/* Alice comment */
+.alice-box {
+  background: linear-gradient(135deg, var(--terracotta-pale), rgba(243,237,227,0.5));
+  border: 1px solid rgba(196,113,74,0.2);
+  border-radius: var(--radius);
+  padding: 1.2rem;
+  display: flex; gap: 12px; margin-bottom: 1rem;
+}
+.alice-box .ab-icon { font-size:1.2rem; flex-shrink:0; margin-top:2px; }
+.alice-box p { font-size:0.86rem; line-height:1.7; color:var(--ink-soft); }
+.alice-box p strong { color:var(--terracotta); }
+
+.orient-box {
+  background: linear-gradient(135deg, var(--sage-pale), rgba(243,237,227,0.5));
+  border: 1px solid rgba(107,143,113,0.2);
+  border-radius: var(--radius);
+  padding: 1.2rem;
+  display: flex; gap: 12px; margin-bottom: 1rem;
+}
+.orient-box .ab-icon { font-size:1.2rem; flex-shrink:0; margin-top:2px; }
+.orient-box p { font-size:0.86rem; line-height:1.7; color:var(--ink-soft); }
+
+/* ═══════════════════════════════════════
+   SUIVI
+═══════════════════════════════════════ */
+.suivi-item {
+  display:flex; align-items:center; gap:1.2rem;
+  padding:1.1rem 1.2rem;
+  background:var(--white); border:1.5px solid var(--cream3);
+  border-radius:var(--radius); margin-bottom:0.75rem;
+  box-shadow:var(--shadow-sm); transition:all 0.2s;
+}
+.suivi-item:hover { border-color:var(--sand); }
+
+.suivi-check {
+  width:30px; height:30px; border-radius:50%;
+  border:2px solid var(--cream3); cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-size:0.9rem; transition:all 0.2s; flex-shrink:0;
+  background:var(--cream);
+}
+.suivi-check:hover { border-color:var(--sage); }
+.suivi-check.done { background:var(--sage); border-color:var(--sage); color:white; }
+
+.suivi-info { flex:1; }
+.suivi-name { font-weight:700; font-size:0.88rem; margin-bottom:2px; }
+.suivi-date { font-size:0.75rem; color:var(--ink-muted); }
+
+.progress-bar-wrap {
+  background:var(--cream2); border-radius:100px; height:8px; overflow:hidden; margin-bottom:0.5rem;
+}
+.progress-bar-fill {
+  height:100%; background:linear-gradient(90deg, var(--sage), var(--sage-light));
+  border-radius:100px; transition:width 0.5s ease;
+}
+
+/* ═══════════════════════════════════════
+   SEARCH PANEL
+═══════════════════════════════════════ */
+.launch-hero {
+  background: linear-gradient(135deg, var(--terracotta-pale) 0%, var(--cream2) 50%, var(--sage-pale) 100%);
+  border: 1.5px solid var(--cream3);
+  border-radius: var(--radius-xl);
+  padding: 3rem 2.5rem;
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.launch-hero h2 {
+  font-family:'Fraunces',serif; font-size:1.6rem; font-weight:500;
+  margin-bottom:0.75rem; color:var(--ink);
+}
+.launch-hero p { font-size:0.9rem; color:var(--ink-muted); margin-bottom:2rem; max-width:480px; margin-left:auto; margin-right:auto; }
+
+.search-steps {
+  display:flex; gap:0.5rem; align-items:center; justify-content:center; margin-bottom:2rem; flex-wrap:wrap;
+}
+.step-pill {
+  display:flex; align-items:center; gap:6px;
+  background:var(--white); border:1px solid var(--cream3);
+  border-radius:30px; padding:6px 14px;
+  font-size:0.78rem; font-weight:600; color:var(--ink-soft);
+}
+.step-pill .sp-dot { width:6px; height:6px; border-radius:50%; background:var(--terracotta); }
+.step-arrow { color:var(--ink-dim); font-size:0.8rem; }
+
+.loading-status {
+  display:flex; align-items:center; gap:14px;
+  background:var(--white); border:1px solid var(--cream3);
+  border-radius:var(--radius); padding:1.2rem 1.5rem;
+  margin-bottom:1.5rem; box-shadow:var(--shadow-sm);
+}
+.spin {
+  width:22px; height:22px; border-radius:50%;
+  border:2.5px solid var(--cream3); border-top-color:var(--terracotta);
+  animation:spin 0.9s linear infinite; flex-shrink:0;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ═══════════════════════════════════════
+   MODAL (API setup)
+═══════════════════════════════════════ */
+.overlay {
+  position:fixed; inset:0;
+  background:rgba(44,36,22,0.45);
+  backdrop-filter:blur(6px);
+  z-index:200;
+  display:flex; align-items:center; justify-content:center;
+  padding:2rem;
+  opacity:0; pointer-events:none; transition:opacity 0.25s;
+}
+.overlay.open { opacity:1; pointer-events:all; }
+
+.modal {
+  background:var(--white); border-radius:var(--radius-xl);
+  padding:2.5rem; max-width:460px; width:100%;
+  box-shadow:var(--shadow-lg);
+  transform:scale(0.94) translateY(10px);
+  transition:transform 0.25s;
+}
+.overlay.open .modal { transform:scale(1) translateY(0); }
+
+.modal-title {
+  font-family:'Fraunces',serif; font-size:1.4rem; font-weight:500;
+  margin-bottom:0.5rem; color:var(--ink);
+}
+.modal p { font-size:0.86rem; color:var(--ink-muted); line-height:1.7; margin-bottom:1.5rem; }
+.modal a { color:var(--terracotta); }
+
+.setup-steps {
+  background:var(--cream); border-radius:var(--radius);
+  padding:1.2rem; margin-bottom:1.5rem;
+}
+.setup-step {
+  display:flex; gap:12px; padding:6px 0;
+  font-size:0.84rem; color:var(--ink-soft); align-items:flex-start;
+}
+.ss-num {
+  width:22px; height:22px; border-radius:50%;
+  background:var(--terracotta); color:white;
+  font-size:0.72rem; font-weight:700;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+
+/* ═══════════════════════════════════════
+   EMPTY + NOTIF
+═══════════════════════════════════════ */
+.empty {
+  text-align:center; padding:4rem 2rem; color:var(--ink-muted);
+}
+.empty-emoji { font-size:3.5rem; margin-bottom:1rem; display:block; }
+.empty h3 { font-family:'Fraunces',serif; font-size:1.1rem; font-weight:500; margin-bottom:6px; color:var(--ink-soft); }
+.empty p { font-size:0.86rem; }
+
+.toast {
+  position:fixed; bottom:2rem; right:2rem;
+  background:var(--white); border-radius:var(--radius);
+  padding:1rem 1.4rem; min-width:260px;
+  box-shadow:var(--shadow-lg); border-left:4px solid var(--terracotta);
+  z-index:300; transform:translateX(130%); transition:transform 0.3s ease;
+  font-size:0.88rem; font-weight:600;
+}
+.toast.show { transform:translateX(0); }
+.toast.ok { border-left-color:var(--sage); }
+.toast.err { border-left-color:#c0392b; }
+
+/* ═══════════════════════════════════════
+   DIVIDER & MISC
+═══════════════════════════════════════ */
+.divider { height:1px; background:var(--cream3); margin:1.5rem 0; }
+.row-end { display:flex; gap:0.75rem; justify-content:flex-end; flex-wrap:wrap; }
+.row-between { display:flex; gap:1rem; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+
+/* ═══════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════ */
+@media(max-width:768px) {
+  .app-shell { grid-template-columns:1fr; }
+  .sidebar { display:none; }
+  .main-content { padding:1.2rem; }
+  .form-grid { grid-template-columns:1fr; }
+  .fiche-grid { grid-template-columns:1fr; }
+  .swot { grid-template-columns:1fr; }
+  .topbar { padding:0 1rem; }
+}
+
+/* ═══════════════════════════════════════
+   MOBILE NAV (bottom bar on mobile)
+═══════════════════════════════════════ */
+.mobile-nav {
+  display:none;
+  position:fixed; bottom:0; left:0; right:0;
+  background:var(--white); border-top:1px solid var(--cream3);
+  padding:0.5rem; z-index:100;
+  justify-content:space-around;
+}
+@media(max-width:768px) { .mobile-nav { display:flex; } }
+
+.mob-btn {
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  background:none; border:none; cursor:pointer;
+  font-size:0.65rem; font-weight:700; color:var(--ink-muted);
+  padding:6px 12px; border-radius:10px;
+  transition:all 0.2s;
+}
+.mob-btn.active { color:var(--terracotta); }
+.mob-btn .mob-icon { font-size:1.3rem; }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="alice-dot"></div>
+      <div class="brand-wrap">
+        <span>Alice</span>
+        <span class="brand-sub">AI Job Research</span>
+      </div>
+    </div>
+    <button class="api-btn" onclick="openModal()">
+      <div class="api-indicator" id="apiDot"></div>
+      <span id="apiTxt">Configurer Groq</span>
+    </button>
+  </header>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <span class="nav-section-label">Navigation</span>
+    <button class="nav-item active" onclick="go('profil',this)">
+      <span class="nav-icon">👤</span> Mon Profil
+    </button>
+    <button class="nav-item" onclick="go('recherche',this)">
+      <span class="nav-icon">🔍</span> Recherche
+    </button>
+    <button class="nav-item" onclick="go('resultats',this)">
+      <span class="nav-icon">📋</span> Résultats
+      <span class="nav-badge" id="badgeResultats" style="display:none">0</span>
+    </button>
+    <button class="nav-item" onclick="go('suivi',this)">
+      <span class="nav-icon">📬</span> Suivi contacts
+    </button>
+    <button class="nav-item" onclick="go('alice',this)">
+      <span class="nav-icon">✨</span> Parler à Alice
+    </button>
+
+    <div class="sidebar-footer">
+      <div class="profile-chip" id="sidebarProfile" style="display:none">
+        <div class="profile-avatar" id="sidebarAvatar">?</div>
+        <div class="profile-chip-info">
+          <div class="name" id="sidebarName">—</div>
+          <div class="role" id="sidebarRole">—</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <!-- ══ PROFIL ══ -->
+    <section id="profil" class="section active">
+      <div class="page-header">
+        <h1>Mon Profil ✍️</h1>
+        <p>Alice utilise ces informations pour trouver les structures qui te correspondent vraiment.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><div class="card-icon terracotta">🙋</div> Informations personnelles</div>
+        <div class="form-grid">
+          <div class="field"><label>Prénom</label><input type="text" id="p_prenom" placeholder="Ton prénom"></div>
+          <div class="field"><label>Nom</label><input type="text" id="p_nom" placeholder="Ton nom"></div>
+          <div class="field"><label>Email</label><input type="email" id="p_email" placeholder="ton@email.fr"></div>
+          <div class="field"><label>Téléphone</label><input type="text" id="p_tel" placeholder="+33 6 ..."></div>
+          <div class="field"><label>Ville / Région</label><input type="text" id="p_ville" placeholder="Paris, Île-de-France"></div>
+          <div class="field"><label>Niveau d'expérience</label>
+            <select id="p_niveau">
+              <option value="junior">Junior (0–2 ans)</option>
+              <option value="intermediaire">Intermédiaire (2–5 ans)</option>
+              <option value="senior">Senior (5+ ans)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><div class="card-icon terracotta">🎯</div> Ce que tu recherches</div>
+        <div class="form-grid">
+          <div class="field"><label>Poste visé</label><input type="text" id="p_poste" placeholder="Ex : Chargé de mission environnement"></div>
+          <div class="field"><label>Secteur / Domaine</label><input type="text" id="p_secteur" placeholder="Ex : Environnement, Urbanisme"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><div class="card-icon sage">💼</div> Expériences professionnelles</div>
+        <div class="field">
+          <label>Décris tes expériences (postes, missions, durée)</label>
+          <textarea id="p_expPro" placeholder="Ex : 2023-2024 Chargé de mission — Ministère de l'Éducation Nationale&#10;Production de cartographies QGIS, enquête sur les mobilités, déploiement PlanEcoJardin..."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><div class="card-icon sage">🌱</div> Projets & expériences personnelles</div>
+        <div class="field">
+          <label>Projets, engagements, créations, bénévolat...</label>
+          <textarea id="p_expPerso" placeholder="Ex : Développement d'une page web Paris Inondations avec IA, scénario pour la BD Bulles d'Eau..."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><div class="card-icon sky">📝</div> Résumé / Accroche</div>
+        <div class="field">
+          <label>Présente-toi en 2–3 phrases percutantes</label>
+          <textarea id="p_resume" placeholder="Ex : Professionnel polyvalent alliant cartographie, facilitation et sensibilisation environnementale..."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><div class="card-icon sky">⚡</div> Compétences, Qualités & Langues</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Compétences (tape + Entrée)</label>
+            <div class="tags-wrap" id="skillsWrap" onclick="document.getElementById('skillsIn').focus()">
+              <input class="tag-input" id="skillsIn" placeholder="QGIS, facilitation..." onkeydown="handleTag(event,'skills')">
+            </div>
+          </div>
+          <div class="field">
+            <label>Qualités (tape + Entrée)</label>
+            <div class="tags-wrap" id="qualitesWrap" onclick="document.getElementById('qualitesIn').focus()">
+              <input class="tag-input" id="qualitesIn" placeholder="Créatif, Curieux..." onkeydown="handleTag(event,'qualites')">
+            </div>
+          </div>
+          <div class="field full">
+            <label>Langues</label>
+            <input type="text" id="p_langues" placeholder="Ex : Français (C1), Anglais (B2), Russe (B2)">
+          </div>
+        </div>
+      </div>
+
+      <div class="row-end">
+        <button class="btn btn-ghost" onclick="loadPreset()">📥 Charger un exemple</button>
+        <button class="btn btn-primary btn-lg" onclick="saveProfile()">Sauvegarder & Analyser ✓</button>
+      </div>
+    </section>
+
+    <!-- ══ RECHERCHE ══ -->
+    <section id="recherche" class="section">
+      <div class="page-header">
+        <h1>Lancer une recherche 🔍</h1>
+        <p>Alice trouve 5 structures qui matchent avec ton profil (score ≥ 60%).</p>
+      </div>
+
+      <div id="noProfileAlert" class="card" style="text-align:center;padding:3rem">
+        <span style="font-size:2.5rem">⚠️</span>
+        <p style="margin-top:1rem;color:var(--ink-muted)">Commence par remplir ton <strong style="color:var(--ink)">profil</strong> avant de lancer une recherche.</p>
+        <button class="btn btn-primary" style="margin-top:1.2rem" onclick="go('profil',null)">Aller au profil →</button>
+      </div>
+
+      <div id="searchReady" style="display:none">
+        <div id="profileSnapshot" class="card" style="margin-bottom:1.5rem"></div>
+
+        <div id="loadingBar" style="display:none" class="loading-status">
+          <div class="spin"></div>
+          <span id="loadingTxt">Alice analyse ton profil...</span>
+        </div>
+
+        <div class="launch-hero">
+          <h2>Prête à chercher pour toi ✨</h2>
+          <p>Alice va parcourir les structures compatibles avec ton profil et sélectionner les 5 meilleurs matchs.</p>
+          <div class="search-steps">
+            <div class="step-pill"><div class="sp-dot"></div>Analyse profil</div>
+            <div class="step-arrow">→</div>
+            <div class="step-pill"><div class="sp-dot"></div>Recherche structures</div>
+            <div class="step-arrow">→</div>
+            <div class="step-pill"><div class="sp-dot"></div>Score matching</div>
+            <div class="step-arrow">→</div>
+            <div class="step-pill"><div class="sp-dot"></div>5 fiches générées</div>
+          </div>
+          <button class="btn btn-primary btn-lg" id="launchBtn" onclick="launchSearch()">
+            🚀 Lancer la recherche Alice
+          </button>
+          <p style="font-size:0.78rem;color:var(--ink-muted);margin-top:1rem;margin-bottom:0">5 structures par session · Nécessite une clé Groq configurée</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ RÉSULTATS ══ -->
+    <section id="resultats" class="section">
+      <div class="page-header">
+        <h1>Structures matchées 📋</h1>
+        <p>Les 5 structures sélectionnées par Alice. Clique pour voir la fiche complète.</p>
+      </div>
+      <div id="resultsList">
+        <div class="empty"><span class="empty-emoji">🔍</span><h3>Aucun résultat pour l'instant</h3><p>Lance une recherche depuis l'onglet Recherche.</p></div>
+      </div>
+    </section>
+
+    <!-- ══ SUIVI ══ -->
+    <section id="suivi" class="section">
+      <div class="page-header">
+        <h1>Suivi des contacts 📬</h1>
+        <p>Alice s'assure que tu gardes le contact avec les structures proposées.</p>
+      </div>
+      <div id="suiviContent">
+        <div class="empty"><span class="empty-emoji">📬</span><h3>Aucune structure à suivre</h3><p>Les structures matchées apparaîtront ici après ta recherche.</p></div>
+      </div>
+    </section>
+
+    <!-- ══ ALICE CHAT ══ -->
+    <section id="alice" class="section">
+      <div class="page-header">
+        <h1>Parle avec Alice ✨</h1>
+        <p>Pose-lui toutes tes questions — stratégie de candidature, lettres de motivation, structures...</p>
+      </div>
+      <div class="chat-shell">
+        <div class="chat-topbar">
+          <div class="alice-face">🌸</div>
+          <div class="alice-info">
+            <div class="alice-name">Alice</div>
+            <div class="alice-status">● En ligne — Assistante IA</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="clearChat()">Effacer</button>
+        </div>
+        <div class="chat-messages" id="chatMsgs">
+          <div class="msg alice">
+            <div class="msg-av alice">🌸</div>
+            <div class="bubble">
+              <p>Bonjour ! Je suis <strong>Alice</strong>, ton assistante pour la recherche d'emploi. 👋</p>
+              <p>Je peux t'aider à analyser des offres, préparer des lettres de motivation, ou répondre à tes questions sur les structures matchées.</p>
+              <p>Pour commencer, <strong>configure ta clé API Groq</strong> en haut à droite — c'est gratuit et très rapide !</p>
+            </div>
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <textarea class="chat-textarea" id="chatIn" placeholder="Écris un message à Alice..." rows="1"
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"
+            oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea>
+          <button class="chat-send-btn" id="sendBtn" onclick="sendMsg()">➤</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- MOBILE NAV -->
+<nav class="mobile-nav">
+  <button class="mob-btn active" onclick="go('profil',this)"><span class="mob-icon">👤</span>Profil</button>
+  <button class="mob-btn" onclick="go('recherche',this)"><span class="mob-icon">🔍</span>Recherche</button>
+  <button class="mob-btn" onclick="go('resultats',this)"><span class="mob-icon">📋</span>Résultats</button>
+  <button class="mob-btn" onclick="go('suivi',this)"><span class="mob-icon">📬</span>Suivi</button>
+  <button class="mob-btn" onclick="go('alice',this)"><span class="mob-icon">✨</span>Alice</button>
+</nav>
+
+<!-- MODAL API -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-title">🔑 Configurer Groq</div>
+    <p>Alice utilise l'API <strong>Groq</strong>, entièrement gratuite et ultra-rapide. Ta clé est sauvegardée dans ton navigateur uniquement — jamais partagée.</p>
+    <div class="setup-steps">
+      <div class="setup-step"><div class="ss-num">1</div><span>Va sur <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a></span></div>
+      <div class="setup-step"><div class="ss-num">2</div><span>Crée un compte gratuit puis clique <em>"Create API Key"</em></span></div>
+      <div class="setup-step"><div class="ss-num">3</div><span>Copie la clé (commence par <em>gsk_</em>) et colle-la ci-dessous</span></div>
+    </div>
+    <div class="field" style="margin-bottom:1.2rem">
+      <label>Ta clé API Groq</label>
+      <input type="password" id="apiKeyIn" placeholder="gsk_...">
+    </div>
+    <div class="row-end">
+      <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-primary" onclick="saveKey()">Enregistrer ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+const S = {
+  apiKey: '',
+  profile: {},
+  skills: [],
+  qualites: [],
+  matches: [],
+  suivi: [],
+  chat: []
+};
+
+// ═══════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  const raw = localStorage.getItem('alice_v2');
+  if (raw) {
+    try {
+      const d = JSON.parse(raw);
+      Object.assign(S, d);
+    } catch(e) {}
+  }
+  updateApiUI();
+  if (S.profile && S.profile.prenom) {
+    fillForm();
+    renderTags('skills');
+    renderTags('qualites');
+    updateSidebarChip();
+  }
+  if (S.matches.length) {
+    renderResults();
+    renderSuivi();
+    updateBadge();
+  }
+  rebuildChat();
+});
+
+function save() {
+  localStorage.setItem('alice_v2', JSON.stringify(S));
+}
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+function go(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.mob-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (btn) {
+    btn.classList.add('active');
+    // also sync desktop/mobile
+    const idx = ['profil','recherche','resultats','suivi','alice'].indexOf(id);
+    if (idx >= 0) {
+      document.querySelectorAll('.nav-item')[idx]?.classList.add('active');
+      document.querySelectorAll('.mob-btn')[idx]?.classList.add('active');
+    }
+  }
+  if (id === 'recherche') updateSearchTab();
+}
+
+// ═══════════════════════════════════════════════
+// API KEY
+// ═══════════════════════════════════════════════
+function openModal() { document.getElementById('apiKeyIn').value = S.apiKey; document.getElementById('overlay').classList.add('open'); }
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+function saveKey() {
+  const k = document.getElementById('apiKeyIn').value.trim();
+  if (!k || k.length < 10) { toast('Clé trop courte — colle ta clé complète depuis Groq.', 'err'); return; }
+  S.apiKey = k; save(); updateApiUI(); closeModal();
+  toast('Clé Gemini enregistrée ✓', 'ok');
+  addAlice("Super, ta clé Groq est configurée ! Remplis ton profil si ce n'est pas fait, puis lance une recherche. Je suis là pour t'aider 🌸");
+}
+function updateApiUI() {
+  const on = !!S.apiKey;
+  document.getElementById('apiDot').className = 'api-indicator' + (on ? ' on' : '');
+  document.getElementById('apiTxt').textContent = on ? 'API connectée' : 'Configurer Groq';
+}
+
+// ═══════════════════════════════════════════════
+// TAGS
+// ═══════════════════════════════════════════════
+function handleTag(e, type) {
+  const inp = e.target;
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    const v = inp.value.replace(',','').trim();
+    if (v) { S[type].push(v); inp.value = ''; renderTags(type); }
+  } else if (e.key === 'Backspace' && !inp.value) {
+    S[type].pop(); renderTags(type);
+  }
+}
+function removeTag(type, i) { S[type].splice(i,1); renderTags(type); }
+function renderTags(type) {
+  const wrap = document.getElementById(type === 'skills' ? 'skillsWrap' : 'qualitesWrap');
+  const inp = document.getElementById(type === 'skills' ? 'skillsIn' : 'qualitesIn');
+  wrap.querySelectorAll('.tag').forEach(t => t.remove());
+  const cls = type === 'skills' ? 'tag' : 'tag tag-sage';
+  S[type].forEach((v,i) => {
+    const el = document.createElement('div');
+    el.className = cls;
+    el.innerHTML = `${v} <span class="tag-x" onclick="removeTag('${type}',${i})">✕</span>`;
+    wrap.insertBefore(el, inp);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// PROFILE
+// ═══════════════════════════════════════════════
+function readForm() {
+  return {
+    prenom: v('p_prenom'), nom: v('p_nom'), email: v('p_email'),
+    tel: v('p_tel'), ville: v('p_ville'), niveau: v('p_niveau'),
+    poste: v('p_poste'), secteur: v('p_secteur'),
+    expPro: v('p_expPro'), expPerso: v('p_expPerso'),
+    resume: v('p_resume'), langues: v('p_langues'),
+    skills: [...S.skills], qualites: [...S.qualites]
+  };
+}
+function v(id) { return document.getElementById(id)?.value?.trim() || ''; }
+
+function fillForm() {
+  const p = S.profile;
+  ['prenom','nom','email','tel','ville','poste','secteur','expPro','expPerso','resume','langues'].forEach(f => {
+    const el = document.getElementById('p_'+f);
+    if (el && p[f]) el.value = p[f];
+  });
+  if (p.niveau) document.getElementById('p_niveau').value = p.niveau;
+}
+
+function updateSidebarChip() {
+  const p = S.profile;
+  if (!p.prenom) return;
+  document.getElementById('sidebarProfile').style.display = 'flex';
+  document.getElementById('sidebarAvatar').textContent = (p.prenom[0]||'?').toUpperCase();
+  document.getElementById('sidebarName').textContent = p.prenom + (p.nom ? ' ' + p.nom : '');
+  document.getElementById('sidebarRole').textContent = p.poste || '—';
+}
+
+async function saveProfile() {
+  const p = readForm();
+  if (!p.prenom || !p.poste) { toast('Remplis au moins ton prénom et le poste recherché.', 'err'); return; }
+  S.profile = p; save();
+  updateSidebarChip();
+  toast('Profil sauvegardé ✓', 'ok');
+
+  if (!S.apiKey) {
+    toast('Configure ta clé Gemini pour que Alice analyse ton profil.', 'err');
+    setTimeout(openModal, 1000); return;
+  }
+
+  const reply = await gemini([{role:'user', parts:[{text: profileAnalysisPrompt(p)}]}], null);
+  if (reply) {
+    addAlice(reply);
+    go('alice', null);
+    toast('Alice a analysé ton profil !', 'ok');
+  }
+  updateSearchTab();
+}
+
+function loadPreset() {
+  // Example profile
+  const ex = {
+    prenom:'Egor', nom:'', email:'', tel:'', ville:'Paris, Île-de-France', niveau:'junior',
+    poste:'Chargé de mission environnement / Facilitateur',
+    secteur:'Environnement, Développement local, Sensibilisation',
+    expPro:`2025-2026 : Animateur ateliers intelligence collective — CEPRI / Ville de Paris
+Facilitation d'ateliers collaboratifs de sensibilisation aux enjeux d'inondation.
+
+2023-2024 : Chargé de mission cartographie et sensibilisation — Ministère de l'Éducation Nationale (alternance)
+Production QGIS, enquête mobilités, déploiement PlanEcoJardin.
+
+2021 : Chargé de mission environnement sites industriels — KARP-KNEIP Luxembourg
+Diagnostics nuisances, analyse énergétique, biométhanisation.`,
+    expPerso:`2026 : Développement d'une page WEB Paris Inondations avec Claude AI.
+2024 : Scénario pour la BD "Bulles d'Eau" — Eau de Paris.
+Écriture créative : récits, poèmes, univers fictifs.`,
+    resume:`Professionnel polyvalent avec une double culture géographie/langues et un Master en développement local. J'allie cartographie (QGIS), facilitation d'ateliers collaboratifs et sensibilisation environnementale. Créatif, curieux et audacieux, je m'épanouis dans des environnements dynamiques.`,
+    langues:'Français (C1), Anglais (B2), Russe (B2)'
+  };
+  S.profile = ex;
+  S.skills = ['QGIS','Cartographie','Facilitation','Intelligence collective','Sensibilisation','Enquêtes','Communication','HTML/CSS'];
+  S.qualites = ['Créatif','Curieux','Audacieux','Adaptable','Polyvalent'];
+  fillForm(); renderTags('skills'); renderTags('qualites');
+  toast('Exemple chargé ✓', 'ok');
+}
+
+// ═══════════════════════════════════════════════
+// SEARCH TAB
+// ═══════════════════════════════════════════════
+function updateSearchTab() {
+  const p = S.profile;
+  const hasProfile = p && p.prenom;
+  document.getElementById('noProfileAlert').style.display = hasProfile ? 'none' : 'block';
+  document.getElementById('searchReady').style.display = hasProfile ? 'block' : 'none';
+  if (!hasProfile) return;
+
+  const tags = [...(p.skills||S.skills), ...(p.qualites||S.qualites)].slice(0,5)
+    .map(t=>`<span class="chip">${t}</span>`).join('');
+
+  document.getElementById('profileSnapshot').innerHTML = `
+    <div class="card-title"><div class="card-icon terracotta">🧩</div> Profil prêt pour la recherche</div>
+    <div class="form-grid" style="margin-bottom:1rem">
+      <div><div style="font-size:0.72rem;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px">Candidat</div>
+        <strong>${p.prenom} ${p.nom||''}</strong></div>
+      <div><div style="font-size:0.72rem;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px">Poste visé</div>
+        <strong>${p.poste}</strong></div>
+      <div><div style="font-size:0.72rem;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px">Secteur</div>${p.secteur||'—'}</div>
+      <div><div style="font-size:0.72rem;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px">Localisation</div>${p.ville||'—'}</div>
+    </div>
+    <div class="match-chips">${tags}</div>`;
+}
+
+// ═══════════════════════════════════════════════
+// LAUNCH SEARCH
+// ═══════════════════════════════════════════════
+async function launchSearch() {
+  if (!S.apiKey) { toast('Configure ta clé Gemini d\'abord.', 'err'); setTimeout(openModal,800); return; }
+  if (!S.profile?.poste) { toast('Remplis ton profil d\'abord.', 'err'); return; }
+
+  const btn = document.getElementById('launchBtn');
+  const bar = document.getElementById('loadingBar');
+  const txt = document.getElementById('loadingTxt');
+  btn.disabled = true; bar.style.display = 'flex';
+
+  const steps = [
+    'Alice analyse ton profil...',
+    'Recherche de structures compatibles...',
+    'Calcul des scores de matching...',
+    'Sélection des 5 meilleures structures...',
+    'Génération des fiches et analyses SWOT...'
+  ];
+  let si = 0;
+  const tick = setInterval(() => { if (si < steps.length) txt.textContent = steps[si++]; }, 2800);
+
+  try {
+    const prompt = searchPrompt(S.profile, S.skills, S.qualites);
+    const reply = await gemini([{role:'user', parts:[{text: prompt}]}], null);
+    clearInterval(tick);
+
+    if (!reply) throw new Error("Gemini n'a pas répondu — vérifie ta clé API");
+
+    // Robust JSON extraction
+    let jsonStr = null;
+    const codeBlock = reply.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+    if (codeBlock) {
+      const inner = codeBlock[1].trim();
+      if (inner.startsWith('[')) jsonStr = inner;
+    }
+    if (!jsonStr) {
+      const a = reply.indexOf('['), b = reply.lastIndexOf(']');
+      if (a !== -1 && b !== -1) jsonStr = reply.slice(a, b+1);
+    }
+    if (!jsonStr) throw new Error('JSON introuvable dans la réponse de Gemini');
+
+    // Clean trailing commas
+    jsonStr = jsonStr.replace(/,\s*]/g, ']').replace(/,\s*}/g, '}');
+
+    const structs = JSON.parse(jsonStr);
+    S.matches = structs.map((s,i) => ({...s, id: Date.now()+i}));
+    S.suivi = S.matches.map(m => ({
+      id: m.id, name: m.nom, contacted: false,
+      contactDate: null, dateAdded: new Date().toLocaleDateString('fr-FR')
+    }));
+    save();
+    bar.style.display = 'none'; btn.disabled = false;
+
+    renderResults(); renderSuivi(); updateBadge();
+    go('resultats', null);
+    toast(`${S.matches.length} structures trouvées ✓`, 'ok');
+    addAlice(`J'ai trouvé **${S.matches.length} structures** qui matchent avec ton profil ! 🎉 Retrouve-les dans l'onglet **Résultats**. N'oublie pas de les contacter et de cocher dans **Suivi**. Tu veux qu'on prépare une lettre de motivation pour l'une d'elles ?`);
+
+  } catch(e) {
+    clearInterval(tick);
+    bar.style.display = 'none'; btn.disabled = false;
+    toast('Erreur : ' + (e.message || 'problème inconnu. Vérifie ta clé et la console (F12).'), 'err');
+    console.error(e);
+    addAlice("Je n'ai pas pu récupérer les structures. Vérifie que ta clé Gemini est correcte et réessaie. Si ça persiste, recharge la page.");
+  }
+}
+
+// ═══════════════════════════════════════════════
+// RENDER RESULTS
+// ═══════════════════════════════════════════════
+function renderResults() {
+  const c = document.getElementById('resultsList');
+  if (!S.matches.length) {
+    c.innerHTML = `<div class="empty"><span class="empty-emoji">🔍</span><h3>Aucun résultat</h3><p>Lance une recherche depuis l'onglet Recherche.</p></div>`;
+    return;
+  }
+  c.innerHTML = S.matches.map((m,i) => `
+    <div class="match-card">
+      <div class="match-head" onclick="toggleResult(${i})">
+        <div class="score-circle">
+          <span class="score-num">${m.score}%</span>
+          <span class="score-lbl">match</span>
+        </div>
+        <div class="match-meta">
+          <h3>${m.nom}</h3>
+          <div class="match-sector">${m.secteur||''}</div>
+          <div class="match-loc">📍 ${m.localisation||''} · ${m.effectifs||''}</div>
+          <div class="match-chips">${(m.tags||[]).map(t=>`<span class="chip">${t}</span>`).join('')}</div>
+        </div>
+        <button class="expand-toggle">Voir la fiche ↓</button>
+      </div>
+      <div class="match-body" id="mb${i}">
+        <div class="fiche-grid">
+          <div class="fiche-cell"><div class="fi-lbl">Effectifs</div><div class="fi-val">${m.effectifs||'—'}</div></div>
+          <div class="fiche-cell"><div class="fi-lbl">Secteur</div><div class="fi-val">${m.secteur||'—'}</div></div>
+          <div class="fiche-cell span2"><div class="fi-lbl">Description</div><div class="fi-val">${m.description||'—'}</div></div>
+          <div class="fiche-cell span2"><div class="fi-lbl">Besoins actuels</div><div class="fi-val">${m.besoins||'—'}</div></div>
+          <div class="fiche-cell span2"><div class="fi-lbl">Missions / Projets</div><div class="fi-val">${m.missions||'—'}</div></div>
+          <div class="fiche-cell"><div class="fi-lbl">Postes disponibles</div><div class="fi-val">${m.postesDisponibles||'—'}</div></div>
+          <div class="fiche-cell"><div class="fi-lbl">Postes prospectifs</div><div class="fi-val">${m.postesProspectifs||'—'}</div></div>
+          <div class="fiche-cell span2"><div class="fi-lbl">Tendances recrutement</div><div class="fi-val">${m.tendancesRecrutement||'—'}</div></div>
+        </div>
+        <div class="divider"></div>
+        <p style="font-family:'Fraunces',serif;font-size:0.95rem;margin-bottom:1rem;color:var(--ink-soft)">Analyse SWOT</p>
+        <div class="swot">
+          <div class="swot-q swot-s"><h4>💪 Forces</h4><ul>${(m.swot?.forces||[]).map(x=>`<li>${x}</li>`).join('')}</ul></div>
+          <div class="swot-q swot-w"><h4>⚠️ Faiblesses</h4><ul>${(m.swot?.faiblesses||[]).map(x=>`<li>${x}</li>`).join('')}</ul></div>
+          <div class="swot-q swot-o"><h4>🚀 Opportunités</h4><ul>${(m.swot?.opportunites||[]).map(x=>`<li>${x}</li>`).join('')}</ul></div>
+          <div class="swot-q swot-t"><h4>🌩 Menaces</h4><ul>${(m.swot?.menaces||[]).map(x=>`<li>${x}</li>`).join('')}</ul></div>
+        </div>
+        <div class="alice-box">
+          <div class="ab-icon">🌸</div>
+          <p><strong>Alice dit :</strong> ${m.aliceComment||''}</p>
+        </div>
+        <div class="orient-box">
+          <div class="ab-icon">🎯</div>
+          <p><strong>Orientation candidature :</strong> ${m.orientationCandidature||''}</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:0.5rem">
+          <button class="btn btn-outline btn-sm" onclick="askAlice('${m.nom}')">Parler de cette structure →</button>
+          ${m.siteWeb?`<a href="${m.siteWeb}" target="_blank" class="btn btn-ghost btn-sm">🌐 Site web</a>`:''}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleResult(i) {
+  document.getElementById('mb'+i).classList.toggle('open');
+}
+
+function updateBadge() {
+  const b = document.getElementById('badgeResultats');
+  if (S.matches.length) { b.style.display='inline'; b.textContent=S.matches.length; }
+  else b.style.display='none';
+}
+
+// ═══════════════════════════════════════════════
+// SUIVI
+// ═══════════════════════════════════════════════
+function renderSuivi() {
+  const c = document.getElementById('suiviContent');
+  if (!S.suivi.length) {
+    c.innerHTML = `<div class="empty"><span class="empty-emoji">📬</span><h3>Aucune structure</h3><p>Lance d'abord une recherche.</p></div>`;
+    return;
+  }
+  const done = S.suivi.filter(x=>x.contacted).length;
+  const pct = Math.round(done/S.suivi.length*100);
+
+  c.innerHTML = `
+    <div class="card" style="margin-bottom:1.5rem">
+      <div class="row-between" style="margin-bottom:1rem">
+        <div>
+          <div style="font-size:0.72rem;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px">Progression</div>
+          <div style="font-family:'Fraunces',serif;font-size:1.8rem;font-weight:500">${done}<span style="font-size:1rem;color:var(--ink-muted)"> / ${S.suivi.length} contacts établis</span></div>
+        </div>
+        <div style="font-family:'Fraunces',serif;font-size:2rem;font-weight:700;color:var(--terracotta)">${pct}%</div>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+    </div>
+
+    ${S.suivi.map((s,i) => `
+    <div class="suivi-item">
+      <div class="suivi-check ${s.contacted?'done':''}" onclick="toggleContact(${i})">${s.contacted?'✓':''}</div>
+      <div class="suivi-info">
+        <div class="suivi-name">${s.name}</div>
+        <div class="suivi-date">Ajouté le ${s.dateAdded}${s.contacted?' · Contacté le '+s.contactDate:' · Non contacté'}</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="askAlice('${s.name}')">Conseils →</button>
+    </div>`).join('')}
+
+    <div style="margin-top:1rem">
+    ${done < S.suivi.length
+      ? `<div class="alice-box"><div class="ab-icon">💡</div><p>Il te reste <strong>${S.suivi.length-done} structure(s)</strong> à contacter. Tu veux que je t'aide à rédiger un email de prise de contact ?</p></div>`
+      : `<div class="orient-box"><div class="ab-icon">🎉</div><p><strong>Bravo !</strong> Tu as contacté toutes les structures de cette session. Lance une nouvelle recherche pour découvrir de nouvelles opportunités !</p></div>`}
+    </div>`;
+}
+
+function toggleContact(i) {
+  S.suivi[i].contacted = !S.suivi[i].contacted;
+  S.suivi[i].contactDate = S.suivi[i].contacted ? new Date().toLocaleDateString('fr-FR') : null;
+  save(); renderSuivi();
+}
+
+// ═══════════════════════════════════════════════
+// CHAT
+// ═══════════════════════════════════════════════
+function rebuildChat() {
+  const box = document.getElementById('chatMsgs');
+  // keep welcome
+  while (box.children.length > 1) box.removeChild(box.lastChild);
+  S.chat.forEach(m => appendBubble(m.role, m.content, false));
+  box.scrollTop = box.scrollHeight;
+}
+
+function addAlice(txt) {
+  appendBubble('alice', txt, true);
+  S.chat.push({role:'alice', content:txt});
+  save();
+}
+
+function appendBubble(role, text, scroll) {
+  const box = document.getElementById('chatMsgs');
+  const wrap = document.createElement('div');
+  wrap.className = `msg ${role}`;
+  const av = document.createElement('div');
+  av.className = `msg-av ${role === 'alice' ? 'alice' : 'user-av'}`;
+  av.textContent = role === 'alice' ? '🌸' : '👤';
+  const bub = document.createElement('div');
+  bub.className = 'bubble';
+  bub.innerHTML = fmt(text);
+  wrap.appendChild(av); wrap.appendChild(bub);
+  box.appendChild(wrap);
+  if (scroll) box.scrollTop = box.scrollHeight;
+}
+
+function fmt(t) {
+  return t
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/\n\n/g,'</p><p>')
+    .replace(/\n/g,'<br>')
+    .replace(/^(.+)/,'<p>$1</p>');
+}
+
+function showTyping() {
+  const box = document.getElementById('chatMsgs');
+  const d = document.createElement('div');
+  d.className='msg alice'; d.id='typing';
+  d.innerHTML=`<div class="msg-av alice">🌸</div><div class="bubble"><div class="typing-anim"><span></span><span></span><span></span></div></div>`;
+  box.appendChild(d); box.scrollTop = box.scrollHeight;
+}
+function hideTyping() { document.getElementById('typing')?.remove(); }
+
+async function sendMsg() {
+  const inp = document.getElementById('chatIn');
+  const txt = inp.value.trim(); if (!txt) return;
+  if (!S.apiKey) { toast('Configure ta clé Gemini d\'abord.', 'err'); setTimeout(openModal,800); return; }
+
+  inp.value=''; inp.style.height='auto';
+  document.getElementById('sendBtn').disabled=true;
+  appendBubble('user', txt, true);
+  S.chat.push({role:'user', content:txt}); save();
+
+  showTyping();
+
+  // Build message history for Gemini
+  // Build Gemini history — inject system context into first user message
+  const rawHistory = S.chat.slice(0,-1);
+  const history = [];
+  const sysCtx = chatSystem();
+  
+  if (rawHistory.length === 0) {
+    // First message — prepend system context
+    history.push({role:'user', parts:[{text: sysCtx + '\n\nUtilisateur : ' + txt}]});
+  } else {
+    // Prepend context to first user message in history
+    let first = true;
+    for (const m of rawHistory) {
+      if (first && m.role === 'user') {
+        history.push({role:'user', parts:[{text: sysCtx + '\n\n' + m.content}]});
+        first = false;
+      } else {
+        history.push({role: m.role === 'alice' ? 'model' : 'user', parts:[{text: m.content}]});
+      }
+    }
+    history.push({role:'user', parts:[{text: txt}]});
+  }
+
+  const reply = await gemini(history, null);
+  hideTyping();
+  document.getElementById('sendBtn').disabled=false;
+
+  if (reply) addAlice(reply);
+  else addAlice("Je n'ai pas pu traiter ta demande. Réessaie dans un instant 🙏");
+}
+
+function clearChat() {
+  S.chat = []; save();
+  const box = document.getElementById('chatMsgs');
+  while (box.children.length > 1) box.removeChild(box.lastChild);
+}
+
+function askAlice(name) {
+  go('alice', null);
+  const inp = document.getElementById('chatIn');
+  inp.value = `Comment je devrais approcher ${name} pour ma candidature ?`;
+  inp.focus();
+}
+
+// ═══════════════════════════════════════════════
+// GEMINI API
+// ═══════════════════════════════════════════════
+async function gemini(messages, systemInstruction) {
+  // Convert from Gemini format to OpenAI/Groq format
+  const groqMessages = [];
+
+  if (systemInstruction) {
+    groqMessages.push({ role: 'system', content: systemInstruction });
+  }
+
+  for (const m of messages) {
+    groqMessages.push({
+      role: m.role === 'model' ? 'assistant' : 'user',
+      content: m.parts?.[0]?.text || m.content || ''
+    });
+  }
+
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${S.apiKey}`
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: groqMessages,
+        max_tokens: 4000,
+        temperature: 0.7
+      })
+    });
+
+    if (!res.ok) {
+      const e = await res.json();
+      console.error('Groq error:', e?.error?.message || e);
+      return null;
+    }
+
+    const d = await res.json();
+    const text = d.choices?.[0]?.message?.content || null;
+    if (text) console.log('✓ Groq OK');
+    return text;
+
+  } catch(e) {
+    console.error('Groq fetch error:', e.message);
+    return null;
+  }
+}
+
+// ═══════════════════════════════════════════════
+// PROMPTS
+// ═══════════════════════════════════════════════
+function profileContext() {
+  const p = S.profile;
+  if (!p?.prenom) return '';
+  return `
+Profil du candidat :
+- Nom : ${p.prenom} ${p.nom||''}
+- Poste visé : ${p.poste}
+- Secteur : ${p.secteur}
+- Localisation : ${p.ville}
+- Niveau : ${p.niveau}
+- Compétences : ${S.skills.join(', ')}
+- Qualités : ${S.qualites.join(', ')}
+- Langues : ${p.langues}
+- Expériences pro : ${p.expPro}
+- Projets perso : ${p.expPerso}
+- Résumé : ${p.resume}
+${S.matches.length ? `\nStructures matchées : ${S.matches.map(m=>m.nom).join(', ')}` : ''}`;
+}
+
+function chatSystem() {
+  return `Tu es Alice, assistante IA experte en recherche d'emploi et orientation professionnelle. Tu réponds en français, avec un ton chaleureux, bienveillant, direct et professionnel. Tu donnes des conseils concrets et actionnables. Tu poses des questions pertinentes sur les structures et offres pour aider le candidat à affiner sa stratégie.
+${profileContext()}`;
+}
+
+function profileAnalysisPrompt(p) {
+  return `Analyse ce profil professionnel et donne un commentaire structuré en français avec ces 4 parties :
+1) **Points forts** du profil pour la recherche d'emploi
+2) **Points d'attention** ou axes d'amélioration  
+3) **Types de structures** les plus adaptées
+4) **Un conseil personnalisé** pour la suite
+
+Profil :
+- Poste visé : ${p.poste}
+- Secteur : ${p.secteur}
+- Ville : ${p.ville}
+- Niveau : ${p.niveau}
+- Expériences : ${p.expPro}
+- Projets perso : ${p.expPerso}
+- Compétences : ${S.skills.join(', ')}
+- Qualités : ${S.qualites.join(', ')}
+- Résumé : ${p.resume}
+
+Sois direct, constructif et chaleureux. Maximum 200 mots.`;
+}
+
+function searchPrompt(p, skills, qualites) {
+  return `Tu es un expert en recrutement. Génère exactement 5 structures/organisations réalistes qui correspondent au profil ci-dessous avec un score de matching d'au moins 60%.
+
+PROFIL :
+- Poste visé : ${p.poste}
+- Secteur : ${p.secteur}
+- Localisation : ${p.ville}
+- Niveau : ${p.niveau}
+- Compétences : ${skills.join(', ')}
+- Qualités : ${qualites.join(', ')}
+- Langues : ${p.langues}
+- Expériences : ${p.expPro?.substring(0,300)}
+
+RÈGLE IMPORTANTE : Réponds UNIQUEMENT avec un tableau JSON valide. Aucun texte avant ou après. Pas de markdown ni de backticks.
+
+Format JSON exact (respecte tous les champs) :
+[
+  {
+    "nom": "Nom de la structure",
+    "secteur": "Secteur",
+    "localisation": "Ville, Pays",
+    "effectifs": "ex: 50-200 salariés",
+    "description": "Description courte",
+    "besoins": "Besoins RH actuels",
+    "missions": "Missions ou projets clés",
+    "postesDisponibles": "Postes ouverts ou envisageables",
+    "postesProspectifs": "Postes à moyen terme",
+    "tendancesRecrutement": "Tendances de recrutement",
+    "siteWeb": "https://exemple.fr",
+    "score": 75,
+    "tags": ["tag1", "tag2", "tag3"],
+    "swot": {
+      "forces": ["Force 1", "Force 2", "Force 3"],
+      "faiblesses": ["Faiblesse 1", "Faiblesse 2"],
+      "opportunites": ["Opportunité 1", "Opportunité 2", "Opportunité 3"],
+      "menaces": ["Menace 1", "Menace 2"]
+    },
+    "aliceComment": "Pourquoi cette structure est pertinente (2-3 phrases)",
+    "orientationCandidature": "Comment approcher cette structure (2-3 phrases)"
+  }
+]
+
+Les 5 structures doivent être variées (ONG, collectivité, bureau d'études, association, entreprise privée), réalistes pour la région ${p.ville}, vraiment adaptées au profil. Scores entre 60% et 90%.`;
+}
+
+// ═══════════════════════════════════════════════
+// DEBUG — testable from browser console: testGemini()
+// ═══════════════════════════════════════════════
+async function testGroq() {
+  console.log('Testing Groq with key:', S.apiKey ? S.apiKey.substring(0,8)+'...' : 'NO KEY');
+  const reply = await gemini([{role:'user', parts:[{text: 'Réponds juste "OK, Groq fonctionne !" en français.'}]}], null);
+  console.log('Groq test reply:', reply);
+  if (reply) toast('Groq fonctionne ! ✓', 'ok');
+  else toast('Groq ne répond pas — vois la console F12', 'err');
+}
+window.testGroq = testGroq;
+window.testGemini = testGroq; // backward compat
+
+// ═══════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════
+function toast(msg, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast show ${type}`;
+  setTimeout(() => el.classList.remove('show'), 3500);
+}
+</script>
+</body>
+</html>
